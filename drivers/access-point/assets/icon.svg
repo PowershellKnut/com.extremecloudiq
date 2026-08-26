@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" fill="#111111">
+  <!-- square AP body: outer clockwise, inner counter-clockwise -> 40px frame (nonzero hole) -->
+  <path d="M350 200 h260 a150 150 0 0 1 150 150 v260 a150 150 0 0 1 -150 150 h-260 a150 150 0 0 1 -150 -150 v-260 a150 150 0 0 1 150 -150 z
+           M350 240 a110 110 0 0 0 -110 110 v260 a110 110 0 0 0 110 110 h260 a110 110 0 0 0 110 -110 v-260 a110 110 0 0 0 -110 -110 h-260 z"/>
+  <!-- status LEDs (top-right + bottom-centre) -->
+  <path d="M648 310 a24 24 0 1 0 0 48 a24 24 0 1 0 0 -48 z"/>
+  <path d="M480 648 a24 24 0 1 0 0 48 a24 24 0 1 0 0 -48 z"/>
+</svg>

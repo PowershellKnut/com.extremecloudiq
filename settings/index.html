@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; padding: 16px; max-width: 560px; }
+    h2 { margin: 22px 0 6px; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; }
+    input, select { width: 100%; padding: 8px; box-sizing: border-box; }
+    .row { display: flex; gap: 8px; margin-top: 16px; }
+    .row > * { flex: 1; }
+    button { padding: 8px 14px; cursor: pointer; }
+    .status { margin-top: 10px; min-height: 20px; }
+    .card { background: #f5f5f7; border-radius: 8px; padding: 12px; margin-top: 10px; font-size: 14px; }
+    small { color: #666; }
+    code { background: #eee; padding: 1px 4px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h2 data-i18n="settings.title">ExtremeCloud IQ login</h2>
+  <p><small>Enter your ExtremeCloud IQ username and password. Nothing leaves your Homey except
+  requests to extremecloudiq.com. The username + password stay stored (as an SSO fallback) unless
+  you remove them with <b>Clear credentials</b>. The password field is blank when you reopen settings — that's for
+  safety, it doesn't mean the password was forgotten.</small></p>
+
+  <label>Username (email)</label>
+  <input type="email" id="username" autocomplete="off" />
+
+  <label>Password</label>
+  <input type="password" id="password" autocomplete="off" />
+  <small id="pwState">&nbsp;</small>
+
+  <label>Region host</label>
+  <input type="text" id="host" placeholder="se.extremecloudiq.com" />
+  <small><code>se</code>, <code>eu</code>, <code>de</code>, <code>va</code>… .extremecloudiq.com</small>
+
+  <label>Poll interval (seconds)</label>
+  <input type="number" id="poll_interval" min="10" placeholder="30" />
+
+  <div class="row">
+    <button id="test">Test</button>
+    <button id="save">Save</button>
+    <button id="clearcreds">Clear credentials</button>
+  </div>
+  <div class="status" id="status"></div>
+
+  <h2>API token (recommended)</h2>
+  <p><small>Mints a long-lived token so the app stops re-logging in every 24h and no longer needs
+  your password. The old token is revoked automatically when you generate a new one.</small></p>
+  <p><small><b>Using MFA?</b> Turn it off, generate a token, then turn it back on — the token keeps
+  working (MFA only gates login). Password mode does not work while MFA is enabled.</small></p>
+
+  <div class="row">
+    <div>
+      <label>Lifetime</label>
+      <select id="token_days">
+        <option value="30">30 days</option>
+        <option value="90">90 days</option>
+        <option value="365" selected>1 year</option>
+        <option value="0">Never expires</option>
+      </select>
+    </div>
+    <div>
+      <label>Access</label>
+      <select id="token_level">
+        <option value="readonly">Read-only</option>
+        <option value="control" selected>Read + control (reboot)</option>
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <button id="generate">Generate token</button>
+    <button id="forget">Forget token</button>
+  </div>
+  <div class="status" id="tokenStatus"></div>
+  <div class="card" id="tokenCard" style="display:none"></div>
+
+  <script type="text/javascript">
+    function onHomeyReady(Homey) {
+      const $ = (id) => document.getElementById(id);
+      let hasStoredPassword = false;
+
+      Homey.get('username', (e, v) => { if (v) $('username').value = v; });
+      Homey.get('host', (e, v) => { if (v) $('host').value = v; });
+      Homey.get('poll_interval', (e, v) => { if (v) $('poll_interval').value = v; });
+
+      function creds() {
+        return {
+          username: $('username').value.trim(),
+          password: $('password').value,
+          host: ($('host').value.trim() || 'se.extremecloudiq.com'),
+        };
+      }
+
+      $('test').addEventListener('click', () => {
+        $('status').textContent = 'Testing…';
+        Homey.api('POST', '/testCredentials', creds(), (err, res) => {
+          $('status').textContent = err ? 'Failed: ' + (err.message || err) : `OK — found ${res.deviceCount} device(s).`;
+        });
+      });
+
+      $('save').addEventListener('click', () => {
+        const f = creds();
+        if (!f.username) { $('status').textContent = 'Username is required.'; return; }
+        if (!f.password && !hasStoredPassword) { $('status').textContent = 'Password is required.'; return; }
+        Homey.set('username', f.username);
+        Homey.set('host', f.host);
+        const poll = parseInt($('poll_interval').value, 10);
+        Homey.set('poll_interval', Number.isFinite(poll) && poll >= 10 ? poll : 30);
+        if (f.password) {
+          Homey.set('password', f.password, (err) => {
+            $('status').textContent = err ? 'Save failed: ' + err : 'Saved. Connecting…';
+            refreshStatus();
+          });
+        } else {
+          $('status').textContent = 'Saved (password unchanged).';
+        }
+      });
+
+      $('clearcreds').addEventListener('click', () => {
+        $('status').textContent = 'Clearing credentials…';
+        Homey.api('POST', '/clearCredentials', null, (err, res) => {
+          if (err) { $('status').textContent = 'Failed: ' + (err.message || err); return; }
+          $('username').value = '';
+          $('password').value = '';
+          $('status').textContent = res.hasToken
+            ? 'Credentials removed. Using the API token.'
+            : 'Credentials removed. App is now unconfigured.';
+          refreshStatus();
+        });
+      });
+
+      function refreshStatus() {
+        Homey.api('GET', '/authStatus', null, (err, res) => {
+          if (err || !res) return;
+          hasStoredPassword = !!res.hasPassword;
+          if (res.username && !$('username').value) $('username').value = res.username;
+          $('password').placeholder = hasStoredPassword
+            ? '•••••••• stored — leave blank to keep' : 'Enter password';
+          $('pwState').textContent = (res.username && hasStoredPassword)
+            ? `🔒 Credentials saved (${res.username})`
+            : res.username ? `Username saved (${res.username}), no password`
+            : 'No credentials stored';
+
+          const card = $('tokenCard');
+          const t = res.token;
+          if (!res.hasToken || !t) { card.style.display = 'none'; return; }
+          card.style.display = 'block';
+          card.innerHTML = t.valid
+            ? `<b>Active token</b><br>Role: ${t.role || '?'}<br>Issued: ${t.issued_at || '?'}<br>`
+              + `Expires: ${t.expiration_time || '?'}<br>Scopes: ${(t.scopes || []).length}`
+            : `<b>Token invalid</b> — ${t.error || 'regenerate it'}.`;
+        });
+      }
+
+      $('generate').addEventListener('click', () => {
+        const f = creds();
+        if (!f.username || (!f.password && !hasStoredPassword)) { $('tokenStatus').textContent = 'Enter username and password first.'; return; }
+        // ensure creds are saved so the app can use them (keep existing password if field blank)
+        Homey.set('username', f.username); Homey.set('host', f.host);
+        if (f.password) Homey.set('password', f.password);
+        $('tokenStatus').textContent = 'Generating…';
+        Homey.api('POST', '/generateToken', { days: $('token_days').value, level: $('token_level').value }, (err, res) => {
+          if (err) { $('tokenStatus').textContent = 'Failed: ' + (err.message || err); return; }
+          $('tokenStatus').textContent = `Token created (expires ${res.expire_time}). App now uses the token.`;
+          setTimeout(refreshStatus, 800);
+        });
+      });
+
+      $('forget').addEventListener('click', () => {
+        $('tokenStatus').textContent = 'Revoking…';
+        Homey.api('POST', '/clearToken', null, (err) => {
+          $('tokenStatus').textContent = err ? 'Failed: ' + (err.message || err) : 'Token forgotten. Using password auth.';
+          refreshStatus();
+        });
+      });
+
+      refreshStatus();
+      Homey.ready();
+    }
+  </script>
+</body>
+</html>

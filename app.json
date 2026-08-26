@@ -1,0 +1,235 @@
+{
+  "id": "com.extremecloudiq",
+  "version": "0.1.0",
+  "compatibility": ">=5.0.0",
+  "sdk": 3,
+  "platforms": ["local"],
+  "brandColor": "#5B2D8E",
+  "name": { "en": "ExtremeCloud IQ" },
+  "description": {
+    "en": "Turn your Wi-Fi into presence detection."
+  },
+  "category": "security",
+  "author": { "name": "Knut Daniel Mjaavatten", "email": "homey@mjaavatten.no" },
+  "source": "https://github.com/PowershellKnut/com.extremecloudiq",
+  "bugs": { "url": "https://github.com/PowershellKnut/com.extremecloudiq/issues" },
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png"
+  },
+  "api": {
+    "testCredentials": { "method": "POST", "path": "/testCredentials" },
+    "generateToken": { "method": "POST", "path": "/generateToken" },
+    "authStatus": { "method": "GET", "path": "/authStatus" },
+    "clearToken": { "method": "POST", "path": "/clearToken" },
+    "clearCredentials": { "method": "POST", "path": "/clearCredentials" }
+  },
+  "capabilities": {
+    "connected": {
+      "type": "boolean",
+      "title": { "en": "Connected" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/connected.svg",
+      "insights": true
+    },
+    "ssid": {
+      "type": "string",
+      "title": { "en": "SSID" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/ssid.svg"
+    },
+    "access_point": {
+      "type": "string",
+      "title": { "en": "Access point" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/accesspoint.svg"
+    },
+    "client_ip": {
+      "type": "string",
+      "title": { "en": "IP address" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/ip.svg"
+    },
+    "n_clients": {
+      "type": "number",
+      "title": { "en": "Connected clients" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "units": { "en": "clients" },
+      "decimals": 0,
+      "icon": "/assets/clients.svg",
+      "insights": true
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "client_connected",
+        "title": { "en": "A client connected" },
+        "titleFormatted": { "en": "A client connected" },
+        "tokens": [
+          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "iPhone" } },
+          { "name": "mac", "type": "string", "title": { "en": "MAC" }, "example": { "en": "CA:16:A1:4F:43:83" } },
+          { "name": "ssid", "type": "string", "title": { "en": "SSID" }, "example": { "en": "Home" } },
+          { "name": "ap", "type": "string", "title": { "en": "Access point" }, "example": { "en": "Slo-1-1087" } }
+        ]
+      },
+      {
+        "id": "client_disconnected",
+        "title": { "en": "A client disconnected" },
+        "tokens": [
+          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "iPhone" } },
+          { "name": "mac", "type": "string", "title": { "en": "MAC" }, "example": { "en": "CA:16:A1:4F:43:83" } },
+          { "name": "ssid", "type": "string", "title": { "en": "SSID" }, "example": { "en": "Home" } },
+          { "name": "ap", "type": "string", "title": { "en": "Access point" }, "example": { "en": "Slo-1-1087" } }
+        ]
+      },
+      {
+        "id": "client_roamed",
+        "title": { "en": "A client roamed to another access point" },
+        "tokens": [
+          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "iPhone" } },
+          { "name": "mac", "type": "string", "title": { "en": "MAC" }, "example": { "en": "CA:16:A1:4F:43:83" } },
+          { "name": "ap", "type": "string", "title": { "en": "Access point" }, "example": { "en": "Slo-1-1087" } }
+        ]
+      },
+      {
+        "id": "first_client_connected",
+        "title": { "en": "First client connected" }
+      },
+      {
+        "id": "last_client_disconnected",
+        "title": { "en": "Last client disconnected" }
+      },
+      {
+        "id": "ap_online",
+        "title": { "en": "An access point came online" },
+        "tokens": [
+          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "Slo-1-1087" } }
+        ]
+      },
+      {
+        "id": "ap_offline",
+        "title": { "en": "An access point went offline" },
+        "tokens": [
+          { "name": "name", "type": "string", "title": { "en": "Name" }, "example": { "en": "Slo-1-1087" } }
+        ]
+      },
+      {
+        "id": "wifi_client_came_online",
+        "title": { "en": "Client connected" },
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=wifi-client" }
+        ]
+      },
+      {
+        "id": "wifi_client_went_offline",
+        "title": { "en": "Client disconnected" },
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=wifi-client" }
+        ]
+      },
+      {
+        "id": "ap_clients_changed",
+        "title": { "en": "Number of clients changed" },
+        "tokens": [
+          { "name": "count", "type": "number", "title": { "en": "Clients" }, "example": 3 }
+        ],
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=access-point" }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "client_is_connected",
+        "title": { "en": "Client !{{is|is not}} connected" },
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=wifi-client" }
+        ]
+      },
+      {
+        "id": "ap_is_online",
+        "title": { "en": "Access point !{{is|is not}} online" },
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=access-point" }
+        ]
+      },
+      {
+        "id": "client_connected_to_ap",
+        "title": { "en": "Client !{{is|is not}} connected to access point" },
+        "titleFormatted": { "en": "Client !{{is|is not}} connected to access point [[ap]]" },
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=wifi-client" },
+          { "name": "ap", "type": "text", "placeholder": { "en": "Access point name" } }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "reboot_ap",
+        "title": { "en": "Reboot access point" },
+        "args": [
+          { "name": "device", "type": "device", "filter": "driver_id=access-point" }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "wifi-client",
+      "name": { "en": "Wi-Fi Client" },
+      "class": "sensor",
+      "capabilities": ["connected", "ssid", "access_point", "client_ip"],
+      "capabilitiesOptions": {
+        "connected": {
+          "title": { "en": "Connection state" },
+          "insightsTitleTrue": { "en": "Connected" },
+          "insightsTitleFalse": { "en": "Disconnected" }
+        }
+      },
+      "platforms": ["local"],
+      "connectivity": ["cloud"],
+      "images": {
+        "small": "/drivers/wifi-client/assets/images/small.png",
+        "large": "/drivers/wifi-client/assets/images/large.png"
+      },
+      "pair": [
+        { "id": "list_devices", "template": "list_devices", "navigation": { "next": "add_devices" } },
+        { "id": "add_devices", "template": "add_devices" }
+      ]
+    },
+    {
+      "id": "access-point",
+      "name": { "en": "Access Point" },
+      "class": "sensor",
+      "capabilities": ["connected", "n_clients", "client_ip"],
+      "capabilitiesOptions": {
+        "connected": {
+          "title": { "en": "Online state" },
+          "insightsTitleTrue": { "en": "Online" },
+          "insightsTitleFalse": { "en": "Offline" }
+        }
+      },
+      "platforms": ["local"],
+      "connectivity": ["cloud"],
+      "images": {
+        "small": "/drivers/access-point/assets/images/small.png",
+        "large": "/drivers/access-point/assets/images/large.png"
+      },
+      "pair": [
+        { "id": "list_devices", "template": "list_devices", "navigation": { "next": "add_devices" } },
+        { "id": "add_devices", "template": "add_devices" }
+      ]
+    }
+  ]
+}

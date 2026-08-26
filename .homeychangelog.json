@@ -1,0 +1,5 @@
+{
+  "0.1.0": {
+    "en": "First version: presence detection for Wi-Fi clients and online/offline monitoring for access points, using username/password login on the free tier."
+  }
+}

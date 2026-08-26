@@ -1,0 +1,7 @@
+{
+  "name": "com.extremecloudiq",
+  "version": "0.1.0",
+  "main": "app.js",
+  "license": "MIT",
+  "dependencies": {}
+}

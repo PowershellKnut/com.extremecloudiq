@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" fill="#111111">
+  <!-- phone: outer clockwise, inner (screen) counter-clockwise -> 40px frame (nonzero hole) -->
+  <path d="M408 440 h144 a52 52 0 0 1 52 52 v276 a52 52 0 0 1 -52 52 h-144 a52 52 0 0 1 -52 -52 v-276 a52 52 0 0 1 52 -52 z
+           M408 480 a12 12 0 0 0 -12 12 v276 a12 12 0 0 0 12 12 h144 a12 12 0 0 0 12 -12 v-276 a12 12 0 0 0 -12 -12 h-144 z"/>
+  <!-- home indicator (10px) -->
+  <path d="M450 796 h60 v10 h-60 z"/>
+  <!-- wifi mark above the phone: dot + two 20px arc bands -->
+  <path d="M480 382 a18 18 0 1 0 0 36 a18 18 0 1 0 0 -36 z"/>
+  <path d="M394 400 A86 86 0 0 1 566 400 L546 400 A66 66 0 0 0 414 400 Z"/>
+  <path d="M330 400 A150 150 0 0 1 630 400 L610 400 A130 130 0 0 0 350 400 Z"/>
+</svg>
